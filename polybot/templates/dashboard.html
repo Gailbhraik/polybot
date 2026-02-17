@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PolyBot - Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">
+                <span class="logo-icon">&#x25C8;</span> PolyBot
+            </h1>
+            <span class="subtitle">Autonomous Polymarket Trading</span>
+        </div>
+        <div class="header-right">
+            <div id="bot-status" class="status-badge status-stopped">Stopped</div>
+            <button id="btn-start" class="btn btn-success" onclick="startBot()">Start Bot</button>
+            <button id="btn-stop" class="btn btn-danger" onclick="stopBot()" disabled>Stop Bot</button>
+            <button id="btn-scan" class="btn btn-primary" onclick="runScan()">Scan Markets</button>
+        </div>
+    </header>
+
+    <!-- Stats Bar -->
+    <section class="stats-bar">
+        <div class="stat-card">
+            <div class="stat-label">Cycle</div>
+            <div class="stat-value" id="stat-cycle">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Positions</div>
+            <div class="stat-value" id="stat-positions">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Exposure</div>
+            <div class="stat-value" id="stat-exposure">$0.00</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Daily P&L</div>
+            <div class="stat-value" id="stat-daily-pnl">$0.00</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Unrealized P&L</div>
+            <div class="stat-value" id="stat-unrealized">$0.00</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Trades Today</div>
+            <div class="stat-value" id="stat-trades">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Win Rate</div>
+            <div class="stat-value" id="stat-winrate">0%</div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Left column: Config + Positions -->
+        <div class="column column-left">
+            <!-- Configuration -->
+            <section class="panel">
+                <h2 class="panel-title">Configuration</h2>
+                <div class="config-grid" id="config-grid">
+                    <div class="config-item">
+                        <span class="config-label">Max Position Size</span>
+                        <span class="config-value" id="cfg-max-pos">--</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">Max Total Exposure</span>
+                        <span class="config-value" id="cfg-max-exp">--</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">Max Daily Loss</span>
+                        <span class="config-value" id="cfg-max-loss">--</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">Stop-Loss</span>
+                        <span class="config-value" id="cfg-sl">--</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">Min Edge</span>
+                        <span class="config-value" id="cfg-edge">--</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">Min Liquidity</span>
+                        <span class="config-value" id="cfg-liq">--</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">Rebalance Interval</span>
+                        <span class="config-value" id="cfg-interval">--</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-label">Confidence Threshold</span>
+                        <span class="config-value" id="cfg-conf">--</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Positions -->
+            <section class="panel">
+                <h2 class="panel-title">Open Positions</h2>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Market</th>
+                                <th>Side</th>
+                                <th>Size</th>
+                                <th>Avg Price</th>
+                                <th>Current</th>
+                                <th>P&L</th>
+                                <th>P&L %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="positions-body">
+                            <tr class="empty-row"><td colspan="7">No open positions</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right column: Markets + Signals + Logs -->
+        <div class="column column-right">
+            <!-- Signals -->
+            <section class="panel">
+                <h2 class="panel-title">Trading Signals</h2>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Market</th>
+                                <th>Type</th>
+                                <th>Side</th>
+                                <th>Price</th>
+                                <th>Edge</th>
+                                <th>Confidence</th>
+                                <th>Size</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody id="signals-body">
+                            <tr class="empty-row"><td colspan="8">Run a scan to see signals</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Markets -->
+            <section class="panel">
+                <h2 class="panel-title">Scanned Markets</h2>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Market</th>
+                                <th>Category</th>
+                                <th>Volume</th>
+                                <th>Liquidity</th>
+                                <th>YES</th>
+                                <th>NO</th>
+                                <th>Spread</th>
+                                <th>Mispriced</th>
+                            </tr>
+                        </thead>
+                        <tbody id="markets-body">
+                            <tr class="empty-row"><td colspan="8">Run a scan to see markets</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Activity Log -->
+            <section class="panel">
+                <h2 class="panel-title">Activity Log</h2>
+                <div class="log-container" id="log-container">
+                    <div class="log-entry log-info">Dashboard initialized</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <span>PolyBot Web Dashboard</span>
+        <span id="last-update">Last update: --</span>
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
