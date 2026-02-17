@@ -8,6 +8,7 @@ from datetime import datetime
 from polybot.analysis.scanner import MarketScanner
 from polybot.analysis.signals import SignalGenerator
 from polybot.client.clob import ClobClient
+from polybot.client.demo import DemoClobClient
 from polybot.config import Config
 from polybot.portfolio.manager import PortfolioManager
 from polybot.risk.manager import RiskManager
@@ -22,9 +23,13 @@ class PolyBot:
     def __init__(self, config: Config):
         self.config = config
         self._running = False
+        self._demo = config.demo.enabled
 
         # Core components
-        self.client = ClobClient(config)
+        if self._demo:
+            self.client = DemoClobClient(config, config.demo.starting_balance_usdc)
+        else:
+            self.client = ClobClient(config)
         self.risk = RiskManager(config.risk)
         self.portfolio = PortfolioManager(self.client)
         self.scanner = MarketScanner(self.client, config.strategy)
@@ -36,7 +41,10 @@ class PolyBot:
     def start(self) -> None:
         """Connect and start the trading loop."""
         logger.info("=" * 60)
-        logger.info("PolyBot starting up")
+        if self._demo:
+            logger.info("PolyBot starting up [DEMO MODE - virtual money]")
+        else:
+            logger.info("PolyBot starting up")
         logger.info("=" * 60)
 
         # Validate config
@@ -132,6 +140,14 @@ class PolyBot:
         risk_status = self.risk.get_status()
         portfolio_summary = self.portfolio.get_summary()
 
+        if self._demo:
+            demo_client: DemoClobClient = self.client  # type: ignore[assignment]
+            logger.info(
+                "[DEMO] Balance: $%.2f | Total P&L: $%.2f",
+                demo_client.balance,
+                demo_client.total_pnl,
+            )
+
         logger.info(
             "Status: %d positions | Exposure: $%.2f (%.0f%%) | "
             "Daily P&L: $%.2f | Unrealized: $%.2f | Trades: %d (%.0f%% win)",
@@ -158,6 +174,9 @@ class PolyBot:
 
     def _log_config(self) -> None:
         logger.info("Configuration:")
+        if self._demo:
+            logger.info("  Mode: DEMO (paper trading)")
+            logger.info("  Starting balance: $%.2f", self.config.demo.starting_balance_usdc)
         logger.info("  Max position size: $%.2f", self.config.risk.max_position_size_usdc)
         logger.info("  Max total exposure: $%.2f", self.config.risk.max_total_exposure_usdc)
         logger.info("  Max daily loss: $%.2f", self.config.risk.max_daily_loss_usdc)
@@ -183,4 +202,14 @@ class PolyBot:
                      summary["num_positions"],
                      summary["unrealized_pnl"],
                      summary["realized_pnl"])
+
+        if self._demo:
+            demo_client: DemoClobClient = self.client  # type: ignore[assignment]
+            logger.info(
+                "[DEMO] Final balance: $%.2f (started: $%.2f, P&L: $%.2f)",
+                demo_client.balance,
+                demo_client.starting_balance,
+                demo_client.total_pnl,
+            )
+
         logger.info("PolyBot shut down cleanly")

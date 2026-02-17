@@ -32,6 +32,17 @@ def main() -> None:
         help="Run in dry-run mode (scan and analyze without trading)",
     )
     parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Run in demo mode with virtual money (paper trading)",
+    )
+    parser.add_argument(
+        "--demo-balance",
+        type=float,
+        default=None,
+        help="Starting virtual balance in USDC for demo mode (default: 1000)",
+    )
+    parser.add_argument(
         "--log-level",
         default=None,
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -43,6 +54,11 @@ def main() -> None:
 
     if args.log_level:
         config.log_level = args.log_level
+
+    if args.demo:
+        config.demo.enabled = True
+    if args.demo_balance is not None:
+        config.demo.starting_balance_usdc = args.demo_balance
 
     setup_logging(config.log_level)
 

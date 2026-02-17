@@ -38,21 +38,30 @@ class StrategyConfig:
 
 
 @dataclass
+class DemoConfig:
+    enabled: bool = os.getenv("DEMO_MODE", "false").lower() in ("true", "1", "yes")
+    starting_balance_usdc: float = float(os.getenv("DEMO_BALANCE_USDC", "1000"))
+
+
+@dataclass
 class Config:
     api: APIConfig = field(default_factory=APIConfig)
     wallet: WalletConfig = field(default_factory=WalletConfig)
     risk: RiskConfig = field(default_factory=RiskConfig)
     strategy: StrategyConfig = field(default_factory=StrategyConfig)
+    demo: DemoConfig = field(default_factory=DemoConfig)
     log_level: str = os.getenv("LOG_LEVEL", "INFO")
 
     def validate(self) -> list[str]:
         errors = []
-        if not self.wallet.private_key:
-            errors.append("PRIVATE_KEY is required")
+        if not self.demo.enabled and not self.wallet.private_key:
+            errors.append("PRIVATE_KEY is required (or use --demo for paper trading)")
         if self.risk.max_position_size_usdc <= 0:
             errors.append("MAX_POSITION_SIZE_USDC must be positive")
         if self.risk.max_total_exposure_usdc <= 0:
             errors.append("MAX_TOTAL_EXPOSURE_USDC must be positive")
         if not 0 < self.strategy.min_edge_pct < 100:
             errors.append("MIN_EDGE_PCT must be between 0 and 100")
+        if self.demo.enabled and self.demo.starting_balance_usdc <= 0:
+            errors.append("DEMO_BALANCE_USDC must be positive")
         return errors
